@@ -24,6 +24,11 @@
       "name": "Vickey",
       "number": "9688547779",
       "id": "n0w6jxI275c"
+    },
+    {
+      "name": "Karan",
+      "number": "6985742365",
+      "id": "5HzW6KnPm2A"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"
