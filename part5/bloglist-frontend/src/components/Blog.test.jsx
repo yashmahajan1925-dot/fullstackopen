@@ -1,53 +1,54 @@
 import { describe, test, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import Blog from './Blog'
 
-describe('<Blog />', () => {
-  const sampleBlog = {
-    title: 'Testing React Components',
-    author: 'Yash Mahajan',
-    url: 'https://example.com/testing',
-    likes: 10,
+describe('<Blog /> (5.27)', () => {
+  const blog = {
+    title: 'Component testing is done with react-testing-library',
+    author: 'Robert C. Martin',
+    url: 'https://reactpatterns.com/',
+    likes: 5,
     user: {
       username: 'yash',
-      name: 'Yash',
+      name: 'Yash Mahajan',
+      id: '12345',
     },
   }
 
-  test('renders title and author, but not url or likes by default (5.13)', () => {
-    render(<Blog blog={sampleBlog} />)
+  test('displays blog info and likes to unauthenticated users without buttons', () => {
+    render(<Blog blog={blog} user={null} onLike={vi.fn()} onDelete={vi.fn()} />)
 
-    expect(screen.getByText(/Testing React Components/)).toBeDefined()
-    expect(screen.getByText(/Yash Mahajan/)).toBeDefined()
-    expect(screen.queryByText('https://example.com/testing')).toBeNull()
-    expect(screen.queryByText(/likes 10/)).toBeNull()
+    expect(screen.getByText(blog.title)).toBeVisible()
+    expect(screen.getByText(`by ${blog.author}`)).toBeVisible()
+    expect(screen.getByText(blog.url)).toBeVisible()
+    expect(screen.getByText(`${blog.likes} likes`)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /like/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /remove/i })).toBeNull()
   })
 
-  test('renders url and likes when view button is clicked (5.14)', async () => {
-    const user = userEvent.setup()
-    render(<Blog blog={sampleBlog} />)
+  test('shows only the like button to authenticated users who are not the creator', () => {
+    const otherUser = {
+      username: 'otheruser',
+      name: 'Other User',
+      id: '99999',
+    }
 
-    const viewButton = screen.getByText('view')
-    await user.click(viewButton)
+    render(<Blog blog={blog} user={otherUser} onLike={vi.fn()} onDelete={vi.fn()} />)
 
-    expect(screen.getByText('https://example.com/testing')).toBeDefined()
-    expect(screen.getByText(/likes 10/)).toBeDefined()
+    expect(screen.getByRole('button', { name: /like/i })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /remove/i })).toBeNull()
   })
 
-  test('calls like event handler twice when like button is clicked twice (5.15)', async () => {
-    const user = userEvent.setup()
-    const mockLikeHandler = vi.fn()
+  test('shows both like and remove buttons to the blog creator', () => {
+    const creatorUser = {
+      username: 'yash',
+      name: 'Yash Mahajan',
+      id: '12345',
+    }
 
-    render(<Blog blog={sampleBlog} onLike={mockLikeHandler} />)
+    render(<Blog blog={blog} user={creatorUser} onLike={vi.fn()} onDelete={vi.fn()} />)
 
-    const viewButton = screen.getByText('view')
-    await user.click(viewButton)
-
-    const likeButton = screen.getByText('like')
-    await user.click(likeButton)
-    await user.click(likeButton)
-
-    expect(mockLikeHandler.mock.calls).toHaveLength(2)
+    expect(screen.getByRole('button', { name: /like/i })).toBeVisible()
+    expect(screen.getByRole('button', { name: /remove/i })).toBeVisible()
   })
 })

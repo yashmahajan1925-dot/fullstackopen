@@ -1,60 +1,56 @@
-import { useState } from 'react'
+import { Box, Button, Link as MuiLink, Paper, Typography } from '@mui/material'
 
-const Blog = ({ blog, onLike, onRemove, currentUser }) => {
-  const [detailsVisible, setDetailsVisible] = useState(false)
-
-  const blogStyle = {
-    paddingTop: 10,
-    paddingLeft: 2,
-    border: 'solid',
-    borderWidth: 1,
-    marginBottom: 5,
+const Blog = ({ blog, user, onLike, onDelete }) => {
+  if (!blog) {
+    return null
   }
 
-  const removeButtonStyle = {
-    backgroundColor: '#3b82f6',
-    color: 'white',
-    border: 'none',
-    borderRadius: 4,
-    padding: '2px 8px',
-    cursor: 'pointer',
-  }
-
-  const showRemove =
-    currentUser &&
+  const isCreator =
+    user &&
     blog.user &&
-    blog.user.username === currentUser.username
+    (blog.user.username === user.username || blog.user === user.id)
 
   return (
-    <div style={blogStyle} className="blog">
-      <div>
-        {blog.title} {blog.author}{' '}
-        <button type="button" onClick={() => setDetailsVisible(!detailsVisible)}>
-          {detailsVisible ? 'hide' : 'view'}
-        </button>
-      </div>
-      {detailsVisible && (
-        <div className="blog-details">
-          <div>{blog.url}</div>
-          <div>
-            likes {blog.likes}{' '}
-            <button type="button" onClick={() => onLike(blog)}>
-              like
-            </button>
-          </div>
-          <div>{blog.user?.name}</div>
-          {showRemove && (
-            <button
-              type="button"
-              style={removeButtonStyle}
-              onClick={() => onRemove(blog)}
-            >
-              remove
-            </button>
-          )}
-        </div>
+    <Paper elevation={2} sx={{ p: 3, mt: 3, maxWidth: 600 }}>
+      <Typography variant="h4" component="h2" gutterBottom>
+        {blog.title}
+      </Typography>
+      <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+        by {blog.author}
+      </Typography>
+      <Box sx={{ my: 1 }}>
+        <MuiLink href={blog.url} target="_blank" rel="noopener noreferrer">
+          {blog.url}
+        </MuiLink>
+      </Box>
+      {blog.user && blog.user.name && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Added by {blog.user.name}
+        </Typography>
       )}
-    </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Typography variant="body1">{blog.likes} likes</Typography>
+        {user && (
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => onLike(blog)}
+          >
+            like
+          </Button>
+        )}
+        {isCreator && (
+          <Button
+            variant="outlined"
+            color="error"
+            size="small"
+            onClick={() => onDelete(blog)}
+          >
+            remove
+          </Button>
+        )}
+      </Box>
+    </Paper>
   )
 }
 

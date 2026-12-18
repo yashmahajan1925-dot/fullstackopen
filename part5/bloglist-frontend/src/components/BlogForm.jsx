@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Box, Button, TextField, Typography } from '@mui/material'
 
 const BlogForm = ({ createBlog }) => {
   const [title, setTitle] = useState('')
@@ -18,42 +19,46 @@ const BlogForm = ({ createBlog }) => {
   }
 
   return (
-    <div>
-      <h2>create new</h2>
-      <form onSubmit={handleSubmit}>
-        <div>
-          title:
-          <input
-            type="text"
-            value={title}
-            name="Title"
-            placeholder="write blog title here"
-            onChange={({ target }) => setTitle(target.value)}
-          />
-        </div>
-        <div>
-          author:
-          <input
-            type="text"
-            value={author}
-            name="Author"
-            placeholder="write blog author here"
-            onChange={({ target }) => setAuthor(target.value)}
-          />
-        </div>
-        <div>
-          url:
-          <input
-            type="text"
-            value={url}
-            name="Url"
-            placeholder="write blog url here"
-            onChange={({ target }) => setUrl(target.value)}
-          />
-        </div>
-        <button type="submit">create</button>
-      </form>
-    </div>
+    <Box sx={{ maxWidth: 400, mt: 2 }}>
+      <Typography variant="h5" component="h2" gutterBottom>
+        create new
+      </Typography>
+      <Box
+        component="form"
+        onSubmit={handleSubmit}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
+        <TextField
+          label="title"
+          placeholder="write blog title here"
+          value={title}
+          onChange={({ target }) => setTitle(target.value)}
+          size="small"
+          fullWidth
+        />
+        <TextField
+          label="author"
+          placeholder="write blog author here"
+          value={author}
+          onChange={({ target }) => setAuthor(target.value)}
+          size="small"
+          fullWidth
+        />
+        <TextField
+          label="url"
+          placeholder="write blog url here"
+          value={url}
+          onChange={({ target }) => setUrl(target.value)}
+          size="small"
+          fullWidth
+        />
+        <Box>
+          <Button variant="contained" color="primary" type="submit">
+            create
+          </Button>
+        </Box>
+      </Box>
+    </Box>
   )
 }
 
