@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Blog from './components/Blog'
+import BlogForm from './components/BlogForm'
 import Notification from './components/Notification'
+import Togglable from './components/Togglable'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -11,12 +13,9 @@ const App = () => {
   const [currentUser, setCurrentUser] = useState(null)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-
-  const [blogTitle, setBlogTitle] = useState('')
-  const [blogAuthor, setBlogAuthor] = useState('')
-  const [blogUrl, setBlogUrl] = useState('')
-
   const [notice, setNotice] = useState({ message: null, type: 'success' })
+
+  const blogFormRef = useRef()
 
   const triggerNotice = (message, type = 'success') => {
     setNotice({ message, type })
@@ -62,21 +61,70 @@ const App = () => {
     setCurrentUser(null)
   }
 
-  const onCreateBlog = async (event) => {
-    event.preventDefault()
+  const handleCreateBlog = async (blogObject) => {
     try {
-      const created = await blogService.create({
-        title: blogTitle,
-        author: blogAuthor,
-        url: blogUrl,
-      })
-      setBlogs((prev) => prev.concat(created))
-      triggerNotice(`a new blog ${created.title} by ${created.author} added`, 'success')
-      setBlogTitle('')
-      setBlogAuthor('')
-      setBlogUrl('')
+      const created = await blogService.create(blogObject)
+      const createdWithUser = {
+        ...created,
+        user:
+          typeof created.user === 'object' && created.user !== null
+            ? created.user
+            : {
+                username: currentUser.username,
+                name: currentUser.name,
+                id: created.user,
+              },
+      }
+      setBlogs((prev) => prev.concat(createdWithUser))
+      blogFormRef.current.toggleVisibility()
+      triggerNotice(
+        `a new blog ${created.title} by ${created.author} added`,
+        'success'
+      )
     } catch {
       triggerNotice('failed to add blog', 'error')
+    }
+  }
+
+  const handleLikeBlog = async (blog) => {
+    try {
+      const payload = {
+        user: blog.user?.id || blog.user,
+        likes: blog.likes + 1,
+        author: blog.author,
+        title: blog.title,
+        url: blog.url,
+      }
+      const updated = await blogService.update(blog.id, payload)
+      const updatedWithUser = {
+        ...updated,
+        user:
+          typeof updated.user === 'object' && updated.user !== null
+            ? updated.user
+            : blog.user,
+      }
+      setBlogs((prev) =>
+        prev.map((item) => (item.id === blog.id ? updatedWithUser : item))
+      )
+    } catch {
+      triggerNotice('failed to update likes', 'error')
+    }
+  }
+
+  const handleRemoveBlog = async (blog) => {
+    const confirmed = window.confirm(
+      `Remove blog ${blog.title} by ${blog.author}`
+    )
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await blogService.remove(blog.id)
+      setBlogs((prev) => prev.filter((item) => item.id !== blog.id))
+      triggerNotice(`removed blog ${blog.title} by ${blog.author}`, 'success')
+    } catch {
+      triggerNotice('failed to remove blog', 'error')
     }
   }
 
@@ -110,46 +158,31 @@ const App = () => {
     )
   }
 
+  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
+
   return (
     <div>
       <h2>blogs</h2>
       <Notification message={notice.message} type={notice.type} />
       <p>
         {currentUser.name} logged in{' '}
-        <button type="button" onClick={onLogout}>logout</button>
+        <button type="button" onClick={onLogout}>
+          logout
+        </button>
       </p>
 
-      <h2>create new</h2>
-      <form onSubmit={onCreateBlog}>
-        <div>
-          title:
-          <input
-            type="text"
-            value={blogTitle}
-            onChange={({ target }) => setBlogTitle(target.value)}
-          />
-        </div>
-        <div>
-          author:
-          <input
-            type="text"
-            value={blogAuthor}
-            onChange={({ target }) => setBlogAuthor(target.value)}
-          />
-        </div>
-        <div>
-          url:
-          <input
-            type="text"
-            value={blogUrl}
-            onChange={({ target }) => setBlogUrl(target.value)}
-          />
-        </div>
-        <button type="submit">create</button>
-      </form>
+      <Togglable buttonLabel="create new blog" ref={blogFormRef}>
+        <BlogForm createBlog={handleCreateBlog} />
+      </Togglable>
 
-      {blogs.map((blog) => (
-        <Blog key={blog.id} blog={blog} />
+      {sortedBlogs.map((blog) => (
+        <Blog
+          key={blog.id}
+          blog={blog}
+          onLike={handleLikeBlog}
+          onRemove={handleRemoveBlog}
+          currentUser={currentUser}
+        />
       ))}
     </div>
   )
